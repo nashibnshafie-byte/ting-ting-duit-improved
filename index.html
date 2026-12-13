@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>TiNG-TiNG DuIT</title>
+  <meta name="description" content="Simple daily money tracker with receipt scanning. Works offline.">
+  <meta name="theme-color" content="#0E1F2B">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" href="icons/favicon-48.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <img src="icons/icon.svg" alt="" class="logo" width="38" height="38">
+    <h1>TiNG-TiNG DuIT</h1>
+    <button id="installBtn" class="install" hidden>Install</button>
+  </header>
+
+  <main id="main">
+    <!-- TAB 1: DAILY INPUT -->
+    <section id="tab-daily" class="panel active" role="tabpanel">
+      <form id="entryForm" class="card" autocomplete="off">
+        <label class="field">
+          <span>Date</span>
+          <input type="date" id="date" required>
+        </label>
+        <label class="field">
+          <span>Amount spent (RM)</span>
+          <input type="number" id="amount" inputmode="decimal" step="0.01" min="0.01" placeholder="0.00" required>
+        </label>
+        <div class="field">
+          <span>Item</span>
+          <div class="chips" id="chips" role="radiogroup" aria-label="Item">
+            <button type="button" class="chip active" data-item="Food" role="radio" aria-checked="true">Food</button>
+            <button type="button" class="chip" data-item="Petrol" role="radio" aria-checked="false">Petrol</button>
+            <button type="button" class="chip" data-item="Groceries" role="radio" aria-checked="false">Groceries</button>
+            <button type="button" class="chip" data-item="Bills" role="radio" aria-checked="false">Bills</button>
+            <button type="button" class="chip" data-item="Others" role="radio" aria-checked="false">Others</button>
+          </div>
+          <input type="text" id="customItem" maxlength="40" placeholder="Type item name" hidden>
+        </div>
+        <label class="field">
+          <span>Details (optional)</span>
+          <input type="text" id="note" maxlength="80" placeholder="e.g. nasi lemak malam, Petronas, U Mobile">
+        </label>
+        <button type="submit" class="primary">Add spending</button>
+      </form>
+
+      <div class="card scan-card">
+        <div class="scan-head">
+          <strong>Scan a receipt or e-bill</strong>
+          <span>Reads the items, prices and total for you to check.</span>
+        </div>
+        <div class="scan-actions">
+          <button type="button" id="camBtn" class="dark">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo
+          </button>
+          <button type="button" id="fileBtn" class="outline">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M5 20h14"/></svg>Upload image or PDF
+          </button>
+        </div>
+        <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+        <input type="file" id="fileInput" accept="image/*,application/pdf" hidden>
+      </div>
+
+      <div class="total-card">
+        <div class="total-label" id="dayLabel">Today</div>
+        <div class="total-value" id="dayTotal">RM 0.00</div>
+      </div>
+      <ul class="list" id="dayList"></ul>
+    </section>
+
+    <!-- TAB 2: MONTH DETAILS -->
+    <section id="tab-month" class="panel" role="tabpanel">
+      <label class="field">
+        <span>Select month</span>
+        <input type="month" id="monthPicker">
+      </label>
+      <div class="total-card">
+        <div class="total-label" id="monthLabel">Month</div>
+        <div class="total-value" id="monthTotal">RM 0.00</div>
+      </div>
+      <button type="button" id="exportMonth" class="outline wide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Export this month to spreadsheet
+      </button>
+      <ul class="list zebra" id="monthList"></ul>
+    </section>
+
+    <!-- TAB 3: SUMMARY -->
+    <section id="tab-summary" class="panel" role="tabpanel">
+      <div class="total-card">
+        <div class="total-label">All months</div>
+        <div class="total-value" id="grandTotal">RM 0.00</div>
+      </div>
+      <button type="button" id="exportAll" class="outline wide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v12M7 11l5 5 5-5M5 20h14"/></svg>Export everything to spreadsheet
+      </button>
+      <ul class="list zebra" id="summaryList"></ul>
+    </section>
+  </main>
+
+  <nav class="tabbar" role="tablist">
+    <button class="tab active" data-tab="tab-daily" role="tab" aria-selected="true">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Daily
+    </button>
+    <button class="tab" data-tab="tab-month" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Month
+    </button>
+    <button class="tab" data-tab="tab-summary" role="tab" aria-selected="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Summary
+    </button>
+  </nav>
+
+  <!-- RECEIPT SHEET -->
+  <div id="sheet" class="sheet" hidden>
+    <div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+      <div class="sheet-head">
+        <h2 id="sheetTitle">Scan result</h2>
+        <button type="button" id="sheetClose" class="icon-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <div id="sheetBusy" class="busy" hidden>
+        <div class="spinner"></div>
+        <p id="busyText">Working…</p>
+      </div>
+
+      <div id="sheetError" class="notice error" hidden></div>
+
+      <div id="sheetReview" hidden>
+        <div class="grid2">
+          <label class="field"><span>Date</span><input type="date" id="rDate"></label>
+          <label class="field"><span>Category</span>
+            <select id="rCat">
+              <option>Food</option><option>Petrol</option><option>Groceries</option><option>Bills</option><option>Others</option>
+            </select>
+          </label>
+        </div>
+        <label class="field"><span>Shop (optional)</span><input type="text" id="rShop" maxlength="40"></label>
+
+        <p class="hint" id="rHint" hidden></p>
+        <div id="lineList" class="lines"></div>
+        <button type="button" id="addLine" class="outline small">+ Add line</button>
+
+        <div class="sum-box">
+          <div><span>Items add up to</span><strong id="sumItems">RM 0.00</strong></div>
+          <div><span>Receipt total</span><strong id="sumTotal">not found</strong></div>
+        </div>
+        <p class="notice warn" id="sumWarn" hidden></p>
+
+        <details class="raw"><summary>Scanned text</summary><pre id="rawText"></pre></details>
+
+        <div class="sheet-actions">
+          <button type="button" id="saveLines" class="primary">Save items</button>
+          <button type="button" id="saveTotal" class="outline wide" hidden>Save total only</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+  <script src="scan.js"></script>
+</body>
+</html>
